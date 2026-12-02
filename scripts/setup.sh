@@ -29,8 +29,10 @@ echo "=== Synaptiq Setup ==="
 # `synaptiq status` reconcile embedding state against meta.json instead
 # of trusting a stale sentinel (see the `--embeddings sync` calls below);
 # 2.0.5 contains native crashes during write-ahead-log replay so a
-# corrupt index self-heals on open instead of aborting.
-MIN_VERSION="2.0.5"
+# corrupt index self-heals on open instead of aborting; 2.2.0 pins a
+# LadybugDB release whose search extensions are still downloadable and
+# adds workspace import resolution, dispatch linking and linked records.
+MIN_VERSION="2.2.0"
 
 version_lt() {
   # True when $1 < $2 (semver-ish numeric compare).
