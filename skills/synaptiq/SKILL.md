@@ -540,6 +540,36 @@ synaptiq list             # List all indexed repos
 synaptiq setup --claude   # Generate MCP config
 ```
 
+### Linked records (rules bound to code)
+
+A repository can commit Markdown records, for example business rules, and bind them to code. It is off unless the repo root has a `synaptiq.toml` with a `[records]` table:
+
+```toml
+[records]
+paths = ["rules"]        # folders scanned for *.md records
+label = "Rule"           # name used in output
+id_prefix = "br:"        # every record id starts with this
+link_types = ["depends_on", "overrides", "supersedes", "independent_of"]
+independent_link_types = ["independent_of"]
+```
+
+Each record is Markdown with YAML frontmatter: `id`, `status`, `governs` (anchors) and `links`. A `symbol: path#Name` anchor binds to that symbol in that file; a `path: dir/or/file` anchor binds to files. Other anchor kinds (`column`, `flag`, `route`, `env`, `external`) are listed but not resolved.
+
+When records are configured, `synaptiq context`, `synaptiq impact` and `synaptiq diff` also print the records that govern the symbols they report. Read those lines before changing governed code. Two commands are CLI only:
+
+```bash
+synaptiq rules impact br:billing/free-plan-access   # a record's links, governed code, callers and tests
+synaptiq rules impact ID --depth 2                  # include callers two levels up
+synaptiq rules unclassified                         # record pairs that share a caller but have no written link
+synaptiq rules unclassified --all                   # every tier: shared caller > same file > co-change > depth-2
+```
+
+Record folders must be inside the repository. Record-only edits are picked up by an incremental `synaptiq analyze`, by the watcher, and by `--refresh`.
+
+### Refreshing before a read
+
+Read commands accept `--refresh` (or set `SYNAPTIQ_AUTO_REFRESH=1`): an incremental index update runs first. It is skipped, never waited for, when the index is locked, a server is running, or a full rebuild would be needed.
+
 ## Multi-Instance Concurrency
 
 `synaptiq serve --watch` supports multiple concurrent MCP sessions (e.g., multiple Claude Code windows). The first instance becomes the primary daemon (owns the DB), and subsequent instances automatically proxy queries over a Unix socket. No configuration needed.
